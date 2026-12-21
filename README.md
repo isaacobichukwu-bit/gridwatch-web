@@ -14,43 +14,40 @@ GridWatch GH lets people in Ghana report power outages in their area, confirm re
 Note: the backend is on Render's free plan, so the first request after it has been idle can take up to a minute while the server wakes up.
 
 ## Login Details
+User - testuser@example.com - password123 
+Admin - admin@gridwatch.com - Admin@123 
 
-| Role | Email | Password |
-|------|-------|----------|
-| User | testuser@example.com | password123 |
-| Admin | admin@gridwatch.com | Admin@123 |
+Features
 
-## Features
+1. Accounts & Location Profiles
+- Register and login (passwords hashed with bcrypt, JWT tokens)
+- Choose area/neighbourhood (city is set from the area)
+- Choose backup setup (Inverter, Solar, Power Bank, Generator, None)
+- Edit profile
 
-### 1. Accounts & Location Profiles
-- [x] Register and login (passwords hashed with bcrypt, JWT tokens)
-- [x] Choose area/neighbourhood (city is set from the area)
-- [x] Choose backup setup (Inverter, Solar, Power Bank, Generator, None)
-- [x] Edit profile
+2. Outage & Power Status Feed
+- Post a report with area, status (Power On / Outage / Low Voltage), estimated duration, notes and time
+- Filter reports by area
+- Filter reports by status
+- Filter reports by time (last 1 hour, 6 hours, 24 hours, 7 days)
+- Delete your own report
 
-### 2. Outage & Power Status Feed
-- [x] Post a report with area, status (Power On / Outage / Low Voltage), estimated duration, notes and time
-- [x] Filter reports by area
-- [x] Filter reports by status
-- [x] Filter reports by time (last 1 hour, 6 hours, 24 hours, 7 days)
-- [x] Delete your own report
+ 3. Community Advisories, Tips & Verification
+- Confirm reports in your own area (only reports from the last 24 hours, not your own, once per user)
+- Safety & energy-saving tips with category filter
+- Bookmark tips and see them on your profile
+- Area summary for the last 24 hours (outage, low voltage and power on counts, confirmations, latest status)
 
-### 3. Community Advisories, Tips & Verification
-- [x] Confirm reports in your own area (only reports from the last 24 hours, not your own, once per user)
-- [x] Safety & energy-saving tips with category filter
-- [x] Bookmark tips and see them on your profile
-- [x] Area summary for the last 24 hours (outage, low voltage and power on counts, confirmations, latest status)
-
-### 4. Admin Moderation & Insights
-- [x] Admin-only routes checked on the server
-- [x] Verify reports
-- [x] Remove false reports
-- [x] Publish, edit and delete advisories
-- [x] Stats: total reports, active outage areas, registered users
+ 4. Admin Moderation & Insights
+- Admin-only routes checked on the server
+- Verify reports
+- Remove false reports
+- Publish, edit and delete advisories
+- Stats: total reports, active outage areas, registered users
 
 An "active outage area" is an area whose latest report in the last 6 hours is "Outage".
 
-## Pages
+ Pages
 
 - `index.html` - post reports, filter the feed, confirm reports, advisories
 - `area.html` - area summary
@@ -61,20 +58,5 @@ An "active outage area" is an area whose latest report in the last 6 hours is "O
 - `app.js` - shared code (API calls, login storage, nav bar)
 - `style.css` - styles
 
-## How to Run Locally
-
-1. Start the backend first (see the gridwatch-api repo).
-2. Open this folder in VS Code and use the Live Server extension to open `index.html`.
-3. When running on localhost the site uses the local backend automatically.
-
-## Deployment
-
-Hosted on GitHub Pages from the `main` branch. The backend URL is set in `app.js` (`LIVE_API`).
-
-## AI Accountability & Attribution Log
-
-| AI tool | What I used it for | What I changed or checked myself |
-|---------|--------------------|----------------------------------|
-| Claude (Anthropic) | Generated the code for the backend and frontend, and the first draft of this README | (write what you tested, changed or fixed) |
 
 **Reflection:** (write 2–3 sentences in your own words about a bug you fixed or a decision you made, e.g. the Render deployment error caused by missing folders on GitHub, or why users can only confirm reports in their own area)
