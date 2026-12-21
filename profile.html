@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GridWatch GH - Profile</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+
+  <div class="container two-columns">
+    <div class="box">
+      <h2>My Profile</h2>
+      <p class="small-text" id="email"></p>
+      <form id="profileForm">
+        <label>Name</label>
+        <input id="name" required>
+
+        <label>Area</label>
+        <select id="area"></select>
+
+        <label>Backup power setup</label>
+        <select id="backup"></select>
+
+        <button type="submit">Save Changes</button>
+        <p id="message"></p>
+      </form>
+    </div>
+
+    <div class="box">
+      <h2>Saved Tips</h2>
+      <div id="bookmarks"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if (!getToken()) window.location.href = 'login.html';
+
+    fillOptions(document.getElementById('area'), AREAS);
+    fillOptions(document.getElementById('backup'), BACKUPS);
+
+    async function loadProfile() {
+      try {
+        const profile = await api('/users/profile');
+        document.getElementById('email').textContent = profile.email + ' · ' + profile.city;
+        document.getElementById('name').value = profile.name;
+        document.getElementById('area').value = profile.area;
+        document.getElementById('backup').value = profile.backup;
+      } catch (err) {
+        document.getElementById('message').textContent = err.message;
+      }
+    }
+
+    async function loadBookmarks() {
+      try {
+        const tips = await api('/bookmarks');
+        let html = '';
+        tips.forEach(t => {
+          html += '<div class="tip"><div class="category">' + escapeHtml(t.category) + '</div>';
+          html += '<b>' + escapeHtml(t.title) + '</b><p>' + escapeHtml(t.content) + '</p></div>';
+        });
+        document.getElementById('bookmarks').innerHTML = html || 'No saved tips yet. Go to <a href="tips.html">Tips</a> to save some.';
+      } catch (err) {
+        document.getElementById('bookmarks').innerHTML = err.message;
+      }
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const message = document.getElementById('message');
+      try {
+        const updated = await api('/users/profile', 'PUT', {
+          name: document.getElementById('name').value,
+          area: document.getElementById('area').value,
+          backup: document.getElementById('backup').value
+        });
+        saveLogin(getToken(), updated);
+        showNav();
+        message.className = 'success';
+        message.textContent = 'Profile updated!';
+      } catch (err) {
+        message.className = 'error';
+        message.textContent = err.message;
+      }
+    });
+
+    loadProfile();
+    loadBookmarks();
+  </script>
+</body>
+</html>

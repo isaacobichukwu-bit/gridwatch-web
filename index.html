@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GridWatch GH - Reports</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+
+  <div class="container two-columns">
+    <div>
+      <div class="box">
+        <h2>Post a Report</h2>
+        <div id="loginMessage">
+          <p><a href="login.html">Login</a> to post a report or confirm reports in your area.</p>
+        </div>
+        <form id="reportForm" style="display:none">
+          <label>Area</label>
+          <select id="area"></select>
+
+          <label>Status</label>
+          <select id="status"></select>
+
+          <label>Estimated duration</label>
+          <input id="duration" placeholder="e.g. 2 hours">
+
+          <label>Notes</label>
+          <textarea id="notes" rows="3" placeholder="What is happening?"></textarea>
+
+          <button type="submit">Post Report</button>
+          <p id="formMessage"></p>
+        </form>
+      </div>
+
+      <div class="box">
+        <h3>Advisories</h3>
+        <div id="advisories"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="box">
+        <h2>Power Reports</h2>
+        <div class="row">
+          <div>
+            <label>Area</label>
+            <select id="filterArea"></select>
+          </div>
+          <div>
+            <label>Status</label>
+            <select id="filterStatus"></select>
+          </div>
+          <div>
+            <label>Posted in</label>
+            <select id="filterHours">
+              <option value="1">Last 1 hour</option>
+              <option value="6">Last 6 hours</option>
+              <option value="24" selected>Last 24 hours</option>
+              <option value="168">Last 7 days</option>
+              <option value="">Any time</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="reports"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const user = getUser();
+
+    fillOptions(document.getElementById('area'), AREAS);
+    fillOptions(document.getElementById('status'), STATUSES);
+    fillOptions(document.getElementById('filterArea'), AREAS, 'All areas');
+    fillOptions(document.getElementById('filterStatus'), STATUSES, 'All statuses');
+
+    if (user) {
+      document.getElementById('loginMessage').style.display = 'none';
+      document.getElementById('reportForm').style.display = 'block';
+      document.getElementById('area').value = user.area;
+    }
+
+    async function loadReports() {
+      const area = document.getElementById('filterArea').value;
+      const status = document.getElementById('filterStatus').value;
+      const hours = document.getElementById('filterHours').value;
+      const list = document.getElementById('reports');
+      list.innerHTML = '<p>Loading...</p>';
+
+      try {
+        const query = '?area=' + encodeURIComponent(area) + '&status=' + encodeURIComponent(status) + '&hours=' + hours;
+        const reports = await api('/reports' + query);
+
+        if (reports.length === 0) {
+          list.innerHTML = '<div class="box">No reports found.</div>';
+          return;
+        }
+
+        let html = '';
+        reports.forEach(r => {
+          html += '<div class="report ' + statusClass(r.status) + '">';
+          html += '<span class="status ' + statusClass(r.status) + '">' + r.status + '</span> ';
+          if (r.verified) html += '<span class="verified">✔ Verified</span>';
+          html += '<h3 style="margin:8px 0 4px">' + escapeHtml(r.area) + '</h3>';
+          html += '<div class="small-text">' + timeAgo(r.created_at) + ' by ' + escapeHtml(r.posted_by) + '</div>';
+          if (r.notes) html += '<p>' + escapeHtml(r.notes) + '</p>';
+          if (r.duration) html += '<div class="small-text">Duration: ' + escapeHtml(r.duration) + '</div>';
+          html += '<div class="small-text">' + r.confirms + ' confirmation(s)</div>';
+
+          if (user && r.user_id === user.id) {
+            html += '<button class="small red" onclick="deleteReport(' + r.id + ')">Delete</button>';
+          } else if (user && r.area === user.area && !r.i_confirmed) {
+            html += '<button class="small green" onclick="confirmReport(' + r.id + ')">Confirm</button>';
+          } else if (r.i_confirmed) {
+            html += '<div class="success">You confirmed this</div>';
+          }
+          html += '</div>';
+        });
+        list.innerHTML = html;
+      } catch (err) {
+        list.innerHTML = '<div class="box error">' + err.message + '</div>';
+      }
+    }
+
+    async function confirmReport(id) {
+      try {
+        await api('/reports/' + id + '/confirm', 'POST');
+        loadReports();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function deleteReport(id) {
+      if (!confirm('Delete this report?')) return;
+      try {
+        await api('/reports/' + id, 'DELETE');
+        loadReports();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function loadAdvisories() {
+      try {
+        const advisories = await api('/advisories');
+        let html = '';
+        advisories.forEach(a => {
+          html += '<div class="advisory"><b>' + escapeHtml(a.title) + '</b><br>' + escapeHtml(a.message) + '</div>';
+        });
+        document.getElementById('advisories').innerHTML = html || 'No advisories.';
+      } catch (err) {
+        document.getElementById('advisories').innerHTML = 'Could not load advisories.';
+      }
+    }
+
+    document.getElementById('reportForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const message = document.getElementById('formMessage');
+      try {
+        await api('/reports', 'POST', {
+          area: document.getElementById('area').value,
+          status: document.getElementById('status').value,
+          duration: document.getElementById('duration').value,
+          notes: document.getElementById('notes').value
+        });
+        message.className = 'success';
+        message.textContent = 'Report posted!';
+        document.getElementById('duration').value = '';
+        document.getElementById('notes').value = '';
+        loadReports();
+      } catch (err) {
+        message.className = 'error';
+        message.textContent = err.message;
+      }
+    });
+
+    document.getElementById('filterArea').addEventListener('change', loadReports);
+    document.getElementById('filterStatus').addEventListener('change', loadReports);
+    document.getElementById('filterHours').addEventListener('change', loadReports);
+
+    loadReports();
+    loadAdvisories();
+  </script>
+</body>
+</html>

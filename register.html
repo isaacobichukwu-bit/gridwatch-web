@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GridWatch GH - Register</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+
+  <div class="box form-page">
+    <h2>Create an Account</h2>
+    <form id="registerForm">
+      <label>Full name</label>
+      <input id="name" required>
+
+      <label>Email</label>
+      <input type="email" id="email" required>
+
+      <label>Password (at least 6 characters)</label>
+      <input type="password" id="password" minlength="6" required>
+
+      <label>Your area</label>
+      <select id="area"></select>
+
+      <label>Backup power setup</label>
+      <select id="backup"></select>
+
+      <button type="submit">Register</button>
+      <p id="message" class="error"></p>
+    </form>
+    <p>Already have an account? <a href="login.html">Login</a></p>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    fillOptions(document.getElementById('area'), AREAS);
+    fillOptions(document.getElementById('backup'), BACKUPS);
+
+    document.getElementById('registerForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      try {
+        const data = await api('/users/register', 'POST', {
+          name: document.getElementById('name').value,
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+          area: document.getElementById('area').value,
+          backup: document.getElementById('backup').value
+        });
+        saveLogin(data.token, data.user);
+        window.location.href = 'index.html';
+      } catch (err) {
+        document.getElementById('message').textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>

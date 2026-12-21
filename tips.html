@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GridWatch GH - Tips</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+
+  <div class="container">
+    <div class="box">
+      <h2>Safety & Energy-Saving Tips</h2>
+      <label>Category</label>
+      <select id="category"></select>
+    </div>
+
+    <div class="box" id="tips"></div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    fillOptions(document.getElementById('category'), CATEGORIES, 'All categories');
+
+    async function loadTips() {
+      const category = document.getElementById('category').value;
+      try {
+        const tips = await api('/tips?category=' + encodeURIComponent(category));
+        let html = '';
+        tips.forEach(t => {
+          html += '<div class="tip">';
+          html += '<div class="category">' + escapeHtml(t.category) + '</div>';
+          html += '<h3 style="margin:5px 0">' + escapeHtml(t.title) + '</h3>';
+          html += '<p>' + escapeHtml(t.content) + '</p>';
+          if (getUser()) {
+            html += '<button class="small" onclick="toggleBookmark(' + t.id + ')">' + (t.saved ? '★ Saved' : '☆ Save') + '</button>';
+          }
+          html += '</div>';
+        });
+        document.getElementById('tips').innerHTML = html || 'No tips in this category.';
+      } catch (err) {
+        document.getElementById('tips').innerHTML = '<p class="error">' + err.message + '</p>';
+      }
+    }
+
+    async function toggleBookmark(id) {
+      try {
+        await api('/tips/' + id + '/bookmark', 'POST');
+        loadTips();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    document.getElementById('category').addEventListener('change', loadTips);
+    loadTips();
+  </script>
+</body>
+</html>

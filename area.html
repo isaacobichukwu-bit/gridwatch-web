@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GridWatch GH - Area Summary</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+
+  <div class="container">
+    <div class="box">
+      <h2>Area Summary (last 24 hours)</h2>
+      <label>Area</label>
+      <select id="area"></select>
+      <p id="latest"></p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="number" id="outage" style="color:#c0392b">0</div>Outage reports</div>
+      <div class="stat"><div class="number" id="low" style="color:#e67e22">0</div>Low voltage reports</div>
+      <div class="stat"><div class="number" id="on" style="color:#27ae60">0</div>Power on reports</div>
+      <div class="stat"><div class="number" id="confirms">0</div>Confirmations</div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const areaSelect = document.getElementById('area');
+    fillOptions(areaSelect, AREAS);
+
+    // start with the logged in user's own area
+    const user = getUser();
+    if (user) areaSelect.value = user.area;
+
+    async function loadSummary() {
+      try {
+        const s = await api('/reports/summary/' + encodeURIComponent(areaSelect.value));
+        document.getElementById('outage').textContent = s['Outage'];
+        document.getElementById('low').textContent = s['Low Voltage'];
+        document.getElementById('on').textContent = s['Power On'];
+        document.getElementById('confirms').textContent = s.confirmations;
+
+        if (s.latest) {
+          document.getElementById('latest').innerHTML = 'Latest report in ' + s.area + ': <span class="status ' +
+            statusClass(s.latest.status) + '">' + s.latest.status + '</span> ' + timeAgo(s.latest.created_at);
+        } else {
+          document.getElementById('latest').textContent = 'No reports for ' + s.area + ' yet.';
+        }
+      } catch (err) {
+        document.getElementById('latest').innerHTML = '<span class="error">' + err.message + '</span>';
+      }
+    }
+
+    areaSelect.addEventListener('change', loadSummary);
+    loadSummary();
+  </script>
+</body>
+</html>

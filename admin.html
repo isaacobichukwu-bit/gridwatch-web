@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GridWatch GH - Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+
+  <div class="container">
+    <h1>Admin Dashboard</h1>
+
+    <div class="stats">
+      <div class="stat"><div class="number" id="totalReports">0</div>Total reports</div>
+      <div class="stat"><div class="number" id="outageCount" style="color:#c0392b">0</div>Active outage areas</div>
+      <div class="stat"><div class="number" id="totalUsers">0</div>Registered users</div>
+    </div>
+    <p class="small-text" id="outageAreas"></p>
+
+    <div class="box">
+      <h2>Advisories</h2>
+      <form id="advisoryForm">
+        <input type="hidden" id="advisoryId">
+        <label>Title</label>
+        <input id="title" required>
+        <label>Message</label>
+        <textarea id="advisoryMessage" rows="3" required></textarea>
+        <button type="submit" id="saveButton">Publish Advisory</button>
+        <button type="button" id="cancelButton" style="display:none; background:gray">Cancel</button>
+      </form>
+      <div id="advisories" style="margin-top:15px"></div>
+    </div>
+
+    <div class="box">
+      <h2>All Reports</h2>
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Area</th><th>Status</th><th>Notes</th><th>By</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="reportRows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const user = getUser();
+    if (!user || user.role !== 'admin') window.location.href = 'login.html';
+
+    let advisoryList = [];
+
+    async function loadStats() {
+      const stats = await api('/admin/stats');
+      document.getElementById('totalReports').textContent = stats.totalReports;
+      document.getElementById('totalUsers').textContent = stats.totalUsers;
+      document.getElementById('outageCount').textContent = stats.activeOutageAreas.length;
+      document.getElementById('outageAreas').textContent = stats.activeOutageAreas.length
+        ? 'Areas with an outage right now: ' + stats.activeOutageAreas.join(', ')
+        : 'No active outages right now.';
+    }
+
+    async function loadReports() {
+      const reports = await api('/reports');
+      let html = '';
+      reports.forEach(r => {
+        html += '<tr>';
+        html += '<td>' + timeAgo(r.created_at) + '</td>';
+        html += '<td>' + escapeHtml(r.area) + '</td>';
+        html += '<td><span class="status ' + statusClass(r.status) + '">' + r.status + '</span>';
+        if (r.verified) html += '<br><span class="verified">✔ Verified</span>';
+        html += '</td>';
+        html += '<td>' + escapeHtml(r.notes) + '</td>';
+        html += '<td>' + escapeHtml(r.posted_by) + '</td>';
+        html += '<td><button class="small green" onclick="verifyReport(' + r.id + ')">' + (r.verified ? 'Unverify' : 'Verify') + '</button> ';
+        html += '<button class="small red" onclick="removeReport(' + r.id + ')">Remove</button></td>';
+        html += '</tr>';
+      });
+      document.getElementById('reportRows').innerHTML = html || '<tr><td colspan="6">No reports</td></tr>';
+    }
+
+    async function verifyReport(id) {
+      await api('/admin/reports/' + id + '/verify', 'PUT');
+      loadReports();
+    }
+
+    async function removeReport(id) {
+      if (!confirm('Remove this report?')) return;
+      await api('/admin/reports/' + id, 'DELETE');
+      loadReports();
+      loadStats();
+    }
+
+    async function loadAdvisories() {
+      advisoryList = await api('/advisories');
+      let html = '';
+      advisoryList.forEach(a => {
+        html += '<div class="advisory"><b>' + escapeHtml(a.title) + '</b><br>' + escapeHtml(a.message) + '<br>';
+        html += '<button class="small" onclick="editAdvisory(' + a.id + ')">Edit</button> ';
+        html += '<button class="small red" onclick="deleteAdvisory(' + a.id + ')">Delete</button></div>';
+      });
+      document.getElementById('advisories').innerHTML = html;
+    }
+
+    function editAdvisory(id) {
+      const advisory = advisoryList.find(a => a.id === id);
+      document.getElementById('advisoryId').value = advisory.id;
+      document.getElementById('title').value = advisory.title;
+      document.getElementById('advisoryMessage').value = advisory.message;
+      document.getElementById('saveButton').textContent = 'Update Advisory';
+      document.getElementById('cancelButton').style.display = 'inline-block';
+    }
+
+    function resetForm() {
+      document.getElementById('advisoryForm').reset();
+      document.getElementById('advisoryId').value = '';
+      document.getElementById('saveButton').textContent = 'Publish Advisory';
+      document.getElementById('cancelButton').style.display = 'none';
+    }
+
+    async function deleteAdvisory(id) {
+      if (!confirm('Delete this advisory?')) return;
+      await api('/admin/advisories/' + id, 'DELETE');
+      loadAdvisories();
+    }
+
+    document.getElementById('cancelButton').addEventListener('click', resetForm);
+
+    document.getElementById('advisoryForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const id = document.getElementById('advisoryId').value;
+      const body = {
+        title: document.getElementById('title').value,
+        message: document.getElementById('advisoryMessage').value
+      };
+      try {
+        if (id) {
+          await api('/admin/advisories/' + id, 'PUT', body);
+        } else {
+          await api('/admin/advisories', 'POST', body);
+        }
+        resetForm();
+        loadAdvisories();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    loadStats();
+    loadReports();
+    loadAdvisories();
+  </script>
+</body>
+</html>
