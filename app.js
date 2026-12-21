@@ -1,4 +1,3 @@
-// Change this to your Render URL after deploying the backend
 const LIVE_API = 'https://gridwatch-api-f8q0.onrender.com';
 
 const API_URL = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
